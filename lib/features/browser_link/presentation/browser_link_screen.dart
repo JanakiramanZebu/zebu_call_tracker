@@ -6,6 +6,7 @@ import '../../../core/errors/user_facing_error.dart';
 import '../../../core/theme/design_tokens.dart';
 import '../../../shared/widgets/ui_kit.dart';
 import '../data/browser_link_repository.dart';
+import 'browser_link_scan_screen.dart';
 
 /// "Browser calls": link the Zebu Echo browser extension to this phone, see
 /// and unlink linked browsers, and choose what a click does.
@@ -82,6 +83,31 @@ class _BrowserLinkScreenState extends ConsumerState<BrowserLinkScreen>
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Opens the camera to read the extension's QR code. The camera permission
+  /// is asked here, only when the agent taps Scan; typing the code needs none.
+  Future<void> _scan() async {
+    final status = await Permission.camera.request();
+    if (!mounted) return;
+    if (!status.isGranted) {
+      showToast(
+        context,
+        status.isPermanentlyDenied
+            ? 'Allow "Camera" for Zebu Echo in Android settings to scan, or type the code.'
+            : 'Scanning needs the camera. You can type the code instead.',
+        action: status.isPermanentlyDenied
+            ? const SnackBarAction(label: 'Settings', onPressed: openAppSettings)
+            : null,
+      );
+      return;
+    }
+    final code = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(builder: (_) => const BrowserLinkScanScreen()),
+    );
+    if (code == null || !mounted) return;
+    _code.text = _pretty(code);
+    await _link();
   }
 
   Future<bool?> _confirm(String label) => showDialog<bool>(
@@ -171,7 +197,7 @@ class _BrowserLinkScreenState extends ConsumerState<BrowserLinkScreen>
                   ? 'Calling from the browser is switched off by your administrator.'
                   : 'Click a phone number in your browser and this phone calls it. '
                       'Open the Zebu Echo browser extension, then scan its QR code '
-                      'with your camera or type its code below.',
+                      'or type its code below.',
             ),
           ),
 
@@ -184,6 +210,12 @@ class _BrowserLinkScreenState extends ConsumerState<BrowserLinkScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    ZButton(
+                      label: 'Scan QR code',
+                      icon: Icons.qr_code_scanner_rounded,
+                      onPressed: _busy ? null : _scan,
+                    ),
+                    const SizedBox(height: 16),
                     TextField(
                       controller: _code,
                       textCapitalization: TextCapitalization.characters,
@@ -198,7 +230,12 @@ class _BrowserLinkScreenState extends ConsumerState<BrowserLinkScreen>
                       onSubmitted: (_) => _link(),
                     ),
                     const SizedBox(height: 12),
-                    ZButton(label: 'Link browser', loading: _busy, onPressed: _busy ? null : _link),
+                    ZButton(
+                      label: 'Link with code',
+                      variant: ZButtonVariant.secondary,
+                      loading: _busy,
+                      onPressed: _busy ? null : _link,
+                    ),
                   ],
                 ),
               ),

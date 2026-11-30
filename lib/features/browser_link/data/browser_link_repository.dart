@@ -102,6 +102,24 @@ class ClickToCallPreferences {
 String normaliseBrowserCode(String raw) =>
     raw.toUpperCase().replaceAll(RegExp('[^A-Z0-9]'), '');
 
+final _bareCode = RegExp(r'^[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}$');
+
+/// The linking code in a scanned QR code, or null when the QR code is not one
+/// of ours. Accepts the extension's `zebuecho://link-browser?code=K7QM3XPT`
+/// link, and a bare `K7QM-3XPT` code. Any other link (a website, a Wi-Fi
+/// code, …) is refused rather than guessed at.
+String? browserCodeFromQr(String? raw) {
+  final text = raw?.trim() ?? '';
+  if (text.isEmpty) return null;
+  if (_bareCode.hasMatch(text)) return normaliseBrowserCode(text);
+  final uri = Uri.tryParse(text);
+  if (uri == null || uri.scheme.toLowerCase() != 'zebuecho' || uri.host.toLowerCase() != 'link-browser') {
+    return null;
+  }
+  final code = normaliseBrowserCode(uri.queryParameters['code'] ?? '');
+  return code.length == 8 ? code : null;
+}
+
 class BrowserLinkRepository {
   BrowserLinkRepository(this._api);
 

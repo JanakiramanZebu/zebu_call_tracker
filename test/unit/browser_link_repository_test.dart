@@ -9,6 +9,28 @@ void main() {
     });
   });
 
+  group('browserCodeFromQr', () {
+    test("reads the extension's deep link", () {
+      expect(browserCodeFromQr('zebuecho://link-browser?code=K7QM3XPT'), 'K7QM3XPT');
+      expect(browserCodeFromQr(' ZEBUECHO://link-browser?code=k7qm-3xpt '), 'K7QM3XPT');
+    });
+
+    test('accepts a bare code', () {
+      expect(browserCodeFromQr('K7QM-3XPT'), 'K7QM3XPT');
+      expect(browserCodeFromQr('k7qm3xpt'), 'K7QM3XPT');
+    });
+
+    test('refuses QR codes that are not ours', () {
+      expect(browserCodeFromQr(null), isNull);
+      expect(browserCodeFromQr(''), isNull);
+      expect(browserCodeFromQr('https://example.com/?code=K7QM3XPT'), isNull);
+      expect(browserCodeFromQr('zebuecho://other?code=K7QM3XPT'), isNull);
+      expect(browserCodeFromQr('zebuecho://link-browser?code=SHORT'), isNull);
+      expect(browserCodeFromQr('WIFI:S:office;T:WPA;P:secret;;'), isNull);
+      expect(browserCodeFromQr('K7QM-3XPT-EXTRA'), isNull);
+    });
+  });
+
   group('ClickToCallPreferences.fromJson', () {
     test('reads the server shape', () {
       final p = ClickToCallPreferences.fromJson({

@@ -84,6 +84,14 @@
          else in the app dials; see call/Dialer.kt. -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
 
+    <!-- Browser calls: scan the browser extension's QR code in the app
+         (mobile_scanner). Asked at runtime only when the employee taps
+         "Scan QR code"; typing the code needs no camera. Not required, so
+         phones without a usable camera can still install the app. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+
     <!-- Reboot recovery: re-arm the call-state receiver and resume the queue.
          Handler is strictly idempotent — see docs/architecture.md. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
