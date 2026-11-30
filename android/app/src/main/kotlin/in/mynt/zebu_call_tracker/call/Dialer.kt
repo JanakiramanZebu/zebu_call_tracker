@@ -8,6 +8,11 @@ import android.net.Uri
 /**
  * Places a call back to a number from the app.
  *
+ * (Browser click-to-call is the one exception to what follows: there the
+ * employee has explicitly asked for calls to start by themselves, granted
+ * CALL_PHONE for it, and the organisation allows it. See
+ * `click/ClickToCallHandler`. Everything in the app itself stays ACTION_DIAL.)
+ *
  * Uses ACTION_DIAL, not ACTION_CALL. The difference matters:
  *
  *  - ACTION_DIAL opens the system dialer with the number filled in and needs no

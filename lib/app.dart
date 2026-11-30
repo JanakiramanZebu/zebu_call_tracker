@@ -16,6 +16,7 @@ import 'features/auth/data/auth_controller.dart';
 import 'features/auth/presentation/login_screen.dart';
 import 'features/auth/presentation/splash_screen.dart';
 import 'features/background/data/background_service.dart';
+import 'features/browser_link/presentation/browser_link_screen.dart';
 import 'features/call_logs/presentation/call_history_screen.dart';
 import 'features/call_tracking/data/call_feed.dart';
 import 'features/call_tracking/domain/call_entry.dart';
@@ -210,6 +211,9 @@ class _HomeShellState extends ConsumerState<HomeShell>
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
+      // Opened by the browser extension's QR code: go to the link screen
+      // first, before the slower start-up work below.
+      _openBrowserLinkIfAsked();
 
       await ref.read(backgroundControllerProvider.notifier).start();
       await _catchUp(force: true);
@@ -301,6 +305,25 @@ class _HomeShellState extends ConsumerState<HomeShell>
     }
   }
 
+  /// A `zebuecho://link-browser?code=…` link (scanned from the browser
+  /// extension) opened or resumed the app: show the link screen with the code.
+  Future<void> _openBrowserLinkIfAsked() async {
+    final String? code;
+    try {
+      code = await ref.read(nativeBridgeProvider).takeBrowserLinkCode();
+    } catch (_) {
+      return; // no engine / not Android
+    }
+    if (code == null || code.isEmpty || !mounted) return;
+    unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => BrowserLinkScreen(initialCode: code),
+        ),
+      ),
+    );
+  }
+
   void _openCallFromOverlay(PostCallNavigationEvent event) {
     if (!mounted) return;
 
@@ -328,6 +351,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
     switch (state) {
       case AppLifecycleState.resumed:
         if (!mounted) return;
+        _openBrowserLinkIfAsked();
         // Android gives no broadcast when a permission is revoked, so resume
         // is the only reliable moment to re-read. Without this the snapshot
         // stayed as it was at launch: a user could turn call-log access off in
