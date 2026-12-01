@@ -12,6 +12,7 @@ import 'core/notifications/notification_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/appearance.dart';
 import 'core/theme/design_tokens.dart';
+import 'features/app_update/presentation/app_update_gate.dart';
 import 'features/auth/data/auth_controller.dart';
 import 'features/auth/presentation/login_screen.dart';
 import 'features/auth/presentation/splash_screen.dart';
@@ -115,7 +116,12 @@ class AppGate extends ConsumerWidget {
                   );
                 }
 
-                return const HomeShell(key: ValueKey('home'));
+                // In-app updates: offers a new APK, and stands in for the
+                // shell while an update is mandatory.
+                return const AppUpdateGate(
+                  key: ValueKey('home'),
+                  child: HomeShell(),
+                );
               },
             );
       },

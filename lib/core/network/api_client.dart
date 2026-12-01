@@ -267,6 +267,8 @@ class ApiClient {
     final session = await _sessionStore.read();
     final options = Options(
       method: requestOptions.method,
+      // A streamed download replayed after a refresh must stay a stream.
+      responseType: requestOptions.responseType,
       extra: {...requestOptions.extra, _authRetriedKey: true},
       headers: {
         ...requestOptions.headers,
@@ -382,6 +384,29 @@ class ApiClient {
         queryParameters: queryParameters,
         options: options,
         decoder: decoder,
+      );
+
+  /// Streams a binary download through this client, so it carries the same
+  /// Authorization header and 401 refresh as every other request.
+  ///
+  /// [url] may be absolute (Dio then ignores the base URL). The status is not
+  /// checked here: anything below 500 comes back as a response, and the caller
+  /// reads the body as an error envelope when it is not 200/206. Used by the
+  /// in-app updater for the APK, which no envelope wraps.
+  Future<Response<ResponseBody>> getStream(
+    String url, {
+    Map<String, Object?>? headers,
+    CancelToken? cancelToken,
+    Duration? receiveTimeout,
+  }) =>
+      _dio.get<ResponseBody>(
+        url,
+        options: Options(
+          responseType: ResponseType.stream,
+          headers: headers,
+          receiveTimeout: receiveTimeout,
+        ),
+        cancelToken: cancelToken,
       );
 
   Future<ApiResponse<T>> patch<T>(

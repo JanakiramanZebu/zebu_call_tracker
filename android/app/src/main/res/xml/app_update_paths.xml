@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  What AppUpdateFileProvider may hand to the package installer: the in-app
+  updater's download folder in the cache directory and nothing else. The Dart
+  side (lib/features/app_update/data/app_update_repository.dart) writes the
+  verified APK to getApplicationCacheDirectory()/app_update/, which is
+  Context.getCacheDir()/app_update/ on Android.
+-->
+<paths>
+    <cache-path name="app_update" path="app_update/" />
+</paths>

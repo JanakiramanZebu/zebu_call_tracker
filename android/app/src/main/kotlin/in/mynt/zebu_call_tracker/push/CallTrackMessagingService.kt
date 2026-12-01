@@ -7,6 +7,7 @@ import `in`.mynt.zebu_call_tracker.background.CallTrackingService
 import `in`.mynt.zebu_call_tracker.background.IngestStore
 import `in`.mynt.zebu_call_tracker.background.RequestedRecordingUploadWorker
 import `in`.mynt.zebu_call_tracker.click.ClickToCallHandler
+import `in`.mynt.zebu_call_tracker.update.AppUpdatePush
 
 /**
  * Receives the server's push wake-up (Mobile API Guide §3.3).
@@ -35,6 +36,9 @@ class CallTrackMessagingService : FirebaseMessagingService() {
             TYPE_PLACE_CALL -> if (IngestStore.hasSession(applicationContext)) {
                 ClickToCallHandler.handle(applicationContext, data)
             }
+            // A new APK was published: one notification plus a flag the
+            // in-app updater reads on the next open. Never installs anything.
+            TYPE_APP_UPDATE -> AppUpdatePush.handle(applicationContext, data)
             // Ignore unknown types: new ones may be added later.
             else -> Unit
         }
@@ -88,5 +92,6 @@ class CallTrackMessagingService : FirebaseMessagingService() {
         const val TYPE_SYNC_REQUEST = "SYNC_REQUEST"
         const val TYPE_UPLOAD_RECORDING = "UPLOAD_RECORDING"
         const val TYPE_PLACE_CALL = "PLACE_CALL"
+        const val TYPE_APP_UPDATE = "APP_UPDATE"
     }
 }

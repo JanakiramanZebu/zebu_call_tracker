@@ -25,5 +25,10 @@ abstract final class ApiEndpoints {
   static const browserLinks = '/mobile/browser-links';
   static String browserLink(String id) => '/mobile/browser-links/$id';
   static const clickToCallPreferences = '/mobile/preferences';
+
+  // In-app updates. The APK itself is fetched from the `download_url` the
+  // check returns (see features/app_update/), not from a fixed path here.
+  static const appUpdateCheck = '/app-updates/check';
+  static const appUpdateEvents = '/app-updates/events';
 }
 

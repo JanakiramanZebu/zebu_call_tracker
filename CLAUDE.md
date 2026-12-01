@@ -44,7 +44,8 @@ Native code lives in `android/app/src/main/kotlin/in/mynt/zebu_call_tracker/`:
 - `recording/`: `RecordingScanner` / `NativeRecordingMatcher`. These find audio the OEM dialer already wrote, via MediaStore + `READ_MEDIA_AUDIO`. The app has no recording engine (see [docs/recording-ingestion.md](docs/recording-ingestion.md)).
 - `overlay/`: the native post-call card. It loads IBM Plex Sans from `flutter_assets`, so don't move `assets/fonts/`.
 - `push/`: FCM `SYNC_REQUEST` wake-up.
-- `platform/NativeBridge.kt`: the method/event channels (`in.mynt.zebu_call_tracker/native`, `.../overlay_events`, `.../call_events`). On the Dart side, only `lib/core/platform/native_call_bridge.dart` touches channels. Everything else depends on the `NativeCallBridge` interface.
+- `update/`: in-app updates (`APP_UPDATE` push notification, the `.../app_update` channel to the system installer, the FileProvider). See [docs/IN_APP_UPDATES.md](docs/IN_APP_UPDATES.md).
+- `platform/NativeBridge.kt`: the method/event channels (`in.mynt.zebu_call_tracker/native`, `.../overlay_events`, `.../call_events`). On the Dart side, only `lib/core/platform/native_call_bridge.dart` (and, for the updater's own channel, `lib/core/platform/app_update_bridge.dart`) touches channels. Everything else depends on the `NativeCallBridge` interface.
 
 [docs/sync-architecture.md](docs/sync-architecture.md) is the authoritative design doc. Read it before changing anything in the upload path. The rules it lays down:
 

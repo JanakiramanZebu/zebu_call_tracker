@@ -2,7 +2,7 @@ name: zebu_call_tracker
 description: "Zebu Echo - logs employees' work calls and sends them to Zebu CRM."
 publish_to: 'none'
 
-version: 1.0.4+5
+version: 1.0.6+7
 
 environment:
   sdk: ^3.10.7
@@ -20,6 +20,9 @@ dependencies:
   package_info_plus: ^10.2.1
   path_provider: ^2.1.6
   path: ^1.9.0
+  # In-app updates: SHA-256 of the downloaded APK before it is handed to the
+  # installer. Was already in the lock file as a transitive dependency.
+  crypto: ^3.0.7
   permission_handler: 12.0.1
   # Local database. drift/drift_dev are PINNED as an exact pair and must be
   # bumped together. The window is narrow on Flutter 3.38.6:

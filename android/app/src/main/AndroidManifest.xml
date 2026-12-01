@@ -103,6 +103,14 @@
          recording before the dialer rotates it. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <!-- In-app updates (lib/features/app_update/). Lets the app hand an APK
+         it downloaded from the company server, after checking its SHA-256,
+         to the Android package installer. The employee confirms every
+         install in the system dialog; nothing installs silently. Android 8+
+         also asks once, in Settings, to allow this app to install apps; the
+         update screen explains that before sending them there. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <!-- allowBackup=false is a requirement, not a default.
          This app's private storage holds the call outbox (numbers, contact
          names, timestamps) and the background worker's auth session. With
@@ -213,7 +221,8 @@
              quiet or is sitting on unsynced calls; this hands it to
              PushSyncWorker. Inert in a build without google-services.json:
              FirebaseApp is never initialised, so nothing is delivered here.
-             No POST_NOTIFICATIONS use: the message shows nothing. -->
+             SYNC_REQUEST shows nothing; APP_UPDATE posts one "update
+             available" notification (update/AppUpdatePush.kt). -->
         <service
             android:name=".push.CallTrackMessagingService"
             android:exported="false">
@@ -264,6 +273,21 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- In-app updates: serves the downloaded update APK, and only that
+             folder (res/xml/app_update_paths.xml), to the package installer.
+             Its own subclass and authority so it cannot clash with a plugin's
+             FileProvider. Not exported; access is per-intent, granted with
+             FLAG_GRANT_READ_URI_PERMISSION by update/AppUpdateChannel.kt. -->
+        <provider
+            android:name=".update.AppUpdateFileProvider"
+            android:authorities="${applicationId}.appupdate.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/app_update_paths" />
+        </provider>
 
         <!-- WAL for sqflite's connections, matching the native helper
              (enableWriteAheadLogging) on the same zebu_calls.sqlite file. -->
