@@ -179,8 +179,14 @@ object CallEnrichment {
         signals: NativeMatchSignals?,
         confidence: Double?,
         appBuild: Int?,
+        dialRequestId: String? = null,
     ): String? {
         val json = JSONObject()
+
+        // Started by a click in the browser extension: names the request so
+        // the server links this call back to it. Never part of the
+        // idempotency key (see below).
+        putIfPresent(json, "dial_request_id", dialRequestId)
 
         // The call log's own row id. NOT reused as `external_call_id`: that
         // field feeds the v5 idempotency key, so changing how it is derived

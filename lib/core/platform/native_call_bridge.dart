@@ -219,6 +219,14 @@ abstract interface class NativeCallBridge {
   /// re-read from [getPermissionStatus] (`whatsappCalls`) on resume.
   Future<bool> requestNotificationListenerAccess();
 
+  /// The code from a `zebuecho://link-browser?code=…` link (the browser
+  /// extension's QR code) that opened the app, once; null otherwise.
+  Future<String?> takeBrowserLinkCode();
+
+  /// Whether CALL_PHONE is granted, i.e. browser click-to-call in "auto"
+  /// mode can start the call without a tap.
+  Future<bool> canPlaceCallsDirectly();
+
   /// Emits an event when the user taps "View Details" on the post-call overlay.
   ///
   /// Each event is a `Map<String, Object?>` with `startedAtMillis` (int) —
@@ -523,6 +531,14 @@ class MethodChannelNativeCallBridge implements NativeCallBridge {
   @override
   Future<bool> requestNotificationListenerAccess() =>
       _invoke<bool>('requestNotificationListenerAccess');
+
+  @override
+  Future<String?> takeBrowserLinkCode() =>
+      _invoke<String?>('takeBrowserLinkCode');
+
+  @override
+  Future<bool> canPlaceCallsDirectly() async =>
+      await _invoke<bool?>('canPlaceCallsDirectly') ?? false;
 
   static const _overlayEvents =
       EventChannel('in.mynt.zebu_call_tracker/overlay_events');

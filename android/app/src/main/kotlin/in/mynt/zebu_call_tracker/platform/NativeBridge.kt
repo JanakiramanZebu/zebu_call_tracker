@@ -1,5 +1,7 @@
 package `in`.mynt.zebu_call_tracker.platform
 
+import `in`.mynt.zebu_call_tracker.click.BrowserLinkIntent
+import `in`.mynt.zebu_call_tracker.click.ClickToCallHandler
 import `in`.mynt.zebu_call_tracker.whatsapp.WhatsAppCallListener
 import android.content.ComponentName
 import android.content.Context
@@ -152,6 +154,11 @@ class NativeBridge(private val context: Context) : MethodChannel.MethodCallHandl
         try {
             when (call.method) {
                 "getPermissionStatus" -> background(result) { PermissionInspector.snapshot(context) }
+
+                // Browser click-to-call: the QR deep link's code, once, and
+                // whether "call automatically" can work (CALL_PHONE).
+                "takeBrowserLinkCode" -> result.success(BrowserLinkIntent.take())
+                "canPlaceCallsDirectly" -> result.success(ClickToCallHandler.hasCallPermission(context))
 
                 "readCallLog" -> {
                     val since = (call.argument<Any>("sinceMillis") as? Number)?.toLong() ?: 0L

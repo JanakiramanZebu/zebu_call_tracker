@@ -12,6 +12,7 @@ import '../../../shared/widgets/ui_kit.dart';
 import '../../auth/data/auth_controller.dart';
 import '../../auth/domain/session.dart';
 import '../../background/data/background_service.dart';
+import '../../browser_link/presentation/browser_link_screen.dart';
 import '../../call_tracking/data/call_feed.dart';
 import '../../permissions/domain/permission_ask.dart';
 import '../../permissions/presentation/permission_screen.dart';
@@ -175,6 +176,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                       .read(backgroundControllerProvider.notifier)
                       .start(reason: 'manual');
                 },
+              ),
+            ],
+          ),
+
+          // ── Browser calls ──
+          const SectionLabel('Browser calls'),
+          ListGroup(
+            children: [
+              ListRow(
+                title: 'Call from your browser',
+                subtitle: 'Link the Zebu Echo extension to this phone',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const BrowserLinkScreen(),
+                  ),
+                ),
               ),
             ],
           ),

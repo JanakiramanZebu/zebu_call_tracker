@@ -76,6 +76,22 @@
          now, so the permission is gone with it. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
+    <!-- Browser click-to-call in "auto" mode only: the phone places the call
+         the employee clicked in their browser without a second tap. Requested
+         at runtime, and only when the organisation and the employee chose
+         auto (policy.click_to_call.mode). Without it the dialer opens with
+         the number filled in instead (ACTION_DIAL, no permission). Nothing
+         else in the app dials; see call/Dialer.kt. -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+
+    <!-- Browser calls: scan the browser extension's QR code in the app
+         (mobile_scanner). Asked at runtime only when the employee taps
+         "Scan QR code"; typing the code needs no camera. Not required, so
+         phones without a usable camera can still install the app. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+
     <!-- Reboot recovery: re-arm the call-state receiver and resume the queue.
          Handler is strictly idempotent — see docs/architecture.md. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -119,6 +135,16 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- The QR code the browser extension shows when linking:
+                 zebuecho://link-browser?code=XXXXXXXX. Scanned with the
+                 phone's own camera, it opens the "Link browser" screen with
+                 the code filled in. Approving still needs a tap there. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="zebuecho" android:host="link-browser"/>
             </intent-filter>
         </activity>
 

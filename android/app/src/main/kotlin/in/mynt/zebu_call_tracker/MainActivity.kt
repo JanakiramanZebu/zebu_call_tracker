@@ -5,6 +5,7 @@ import android.os.Bundle
 import `in`.mynt.zebu_call_tracker.background.BackgroundScheduler
 import `in`.mynt.zebu_call_tracker.background.CallTrackingService
 import `in`.mynt.zebu_call_tracker.background.NetworkRecoveryReceiver
+import `in`.mynt.zebu_call_tracker.click.BrowserLinkIntent
 import `in`.mynt.zebu_call_tracker.overlay.PostCallData
 import `in`.mynt.zebu_call_tracker.platform.NativeBridge
 import io.flutter.embedding.android.FlutterActivity
@@ -48,11 +49,15 @@ class MainActivity : FlutterActivity() {
 
         // Handle the case where the app was launched cold by the overlay tap.
         handleOverlayIntent(intent)
+        // Or by the browser extension's QR code; Dart collects it on start.
+        BrowserLinkIntent.capture(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleOverlayIntent(intent)
+        // Already running: Dart collects it on the resume that follows.
+        BrowserLinkIntent.capture(intent)
     }
 
     private fun handleOverlayIntent(intent: Intent?) {

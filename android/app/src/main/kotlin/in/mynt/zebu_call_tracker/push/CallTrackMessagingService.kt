@@ -6,6 +6,7 @@ import com.google.firebase.messaging.RemoteMessage
 import `in`.mynt.zebu_call_tracker.background.CallTrackingService
 import `in`.mynt.zebu_call_tracker.background.IngestStore
 import `in`.mynt.zebu_call_tracker.background.RequestedRecordingUploadWorker
+import `in`.mynt.zebu_call_tracker.click.ClickToCallHandler
 
 /**
  * Receives the server's push wake-up (Mobile API Guide §3.3).
@@ -28,6 +29,12 @@ class CallTrackMessagingService : FirebaseMessagingService() {
         when (data["type"]) {
             TYPE_SYNC_REQUEST -> onSyncRequest(data)
             TYPE_UPLOAD_RECORDING -> onUploadRecording(data)
+            // Browser click-to-call. Handled inline, not via WorkManager: the
+            // high-priority message is what lets the dialer open from the
+            // background now, and a deferred job would lose that window.
+            TYPE_PLACE_CALL -> if (IngestStore.hasSession(applicationContext)) {
+                ClickToCallHandler.handle(applicationContext, data)
+            }
             // Ignore unknown types: new ones may be added later.
             else -> Unit
         }
@@ -80,5 +87,6 @@ class CallTrackMessagingService : FirebaseMessagingService() {
         const val TAG = "CallTrackMessaging"
         const val TYPE_SYNC_REQUEST = "SYNC_REQUEST"
         const val TYPE_UPLOAD_RECORDING = "UPLOAD_RECORDING"
+        const val TYPE_PLACE_CALL = "PLACE_CALL"
     }
 }

@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.util.Log
 import `in`.mynt.zebu_call_tracker.call.CallEnrichment
+import `in`.mynt.zebu_call_tracker.click.ClickToCallStore
 import `in`.mynt.zebu_call_tracker.call.CallLogReader
 import `in`.mynt.zebu_call_tracker.call.CallStateJournal
 import `in`.mynt.zebu_call_tracker.call.CallWireFormat
@@ -585,6 +586,11 @@ object NativeCallIngestor {
                     signals = signals,
                     confidence = confidence,
                     appBuild = appBuild,
+                    dialRequestId = if (call["type"] == "outgoing") {
+                        ClickToCallStore.claimForOutgoingCall(context, call["number"] as? String, dateMillis)
+                    } else {
+                        null
+                    },
                 ),
             )
         }
