@@ -29,6 +29,20 @@ enum UpdatePhase {
   failed,
 }
 
+/// What a "Check for updates" tap found.
+enum ManualCheckResult {
+  /// An update is on screen: the optional prompt or the mandatory screen.
+  updateShown,
+  upToDate,
+
+  /// The server has no release for this app, or asked us to slow down.
+  unavailable,
+  failed,
+
+  /// A check or a download is already running.
+  busy,
+}
+
 @immutable
 class AppUpdateState {
   const AppUpdateState({
@@ -38,6 +52,7 @@ class AppUpdateState {
     this.received = 0,
     this.total,
     this.error,
+    this.promptRequest = 0,
   });
 
   final AppUpdateInfo? info;
@@ -48,6 +63,10 @@ class AppUpdateState {
 
   /// What to tell the employee when [phase] is [UpdatePhase.failed].
   final String? error;
+
+  /// Bumped by [AppUpdateController.checkNow]: the gate shows the optional
+  /// prompt again even if it was already shown, or put off, in this run.
+  final int promptRequest;
 
   /// 0–1, or null while the size is unknown.
   double? get progress {
@@ -63,15 +82,16 @@ class AppUpdateState {
     int? received,
     int? total,
     String? error,
-  }) =>
-      AppUpdateState(
-        info: info ?? this.info,
-        kind: kind ?? this.kind,
-        phase: phase ?? this.phase,
-        received: received ?? this.received,
-        total: total ?? this.total,
-        error: error,
-      );
+    int? promptRequest,
+  }) => AppUpdateState(
+    info: info ?? this.info,
+    kind: kind ?? this.kind,
+    phase: phase ?? this.phase,
+    received: received ?? this.received,
+    total: total ?? this.total,
+    error: error,
+    promptRequest: promptRequest ?? this.promptRequest,
+  );
 }
 
 /// Checks for, downloads and hands over app updates.
@@ -161,20 +181,63 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     }
   }
 
+  /// "Check for updates", tapped by the employee.
+  ///
+  /// Unlike [check], it skips the throttle and the "Later" snooze (they asked,
+  /// in person) and says what it found, so the screen can confirm it.
+  Future<ManualCheckResult> checkNow() async {
+    if (_checking || state.phase == UpdatePhase.downloading) {
+      return ManualCheckResult.busy;
+    }
+    final installed = _installedCode;
+    if (installed == null) return ManualCheckResult.failed;
+
+    _checking = true;
+    try {
+      final pkg = await _package();
+      if (pkg == null) return ManualCheckResult.failed;
+      final info = await _repo.check(
+        packageName: pkg,
+        versionCode: installed,
+        versionName: AppVersion.name,
+      );
+      _lastCheck = DateTime.now();
+      if (info == null) return ManualCheckResult.unavailable;
+
+      final kind = decideUpdate(info, installedVersionCode: installed);
+      _apply(info, kind);
+      if (kind == UpdateKind.none) return ManualCheckResult.upToDate;
+      if (kind == UpdateKind.optional) {
+        state = state.copyWith(
+          error: state.error,
+          promptRequest: state.promptRequest + 1,
+        );
+      }
+      return ManualCheckResult.updateShown;
+    } catch (e) {
+      debugPrint('[UPDATE] Manual check failed: $e');
+      return ManualCheckResult.failed;
+    } finally {
+      _checking = false;
+    }
+  }
+
   void _apply(AppUpdateInfo info, UpdateKind kind) {
     if (kind == UpdateKind.none) {
       // Nothing to offer, or what was offered was withdrawn or installed.
       if (state.kind != UpdateKind.none) state = const AppUpdateState();
       return;
     }
-    final sameRelease = state.kind != UpdateKind.none &&
+    final sameRelease =
+        state.kind != UpdateKind.none &&
         state.info?.versionCode == info.versionCode;
     state = sameRelease
         ? state.copyWith(info: info, kind: kind, error: state.error)
         : AppUpdateState(info: info, kind: kind);
     if (!sameRelease) _apk = null;
 
-    if (kind == UpdateKind.mandatory && _mandatoryShownFor != info.versionCode) {
+    if (kind == UpdateKind.mandatory &&
+        _mandatoryShownFor != info.versionCode) {
       _mandatoryShownFor = info.versionCode;
       _report(AppUpdateEvent.promptShown, detail: 'mandatory');
     }
@@ -250,12 +313,16 @@ class AppUpdateController extends Notifier<AppUpdateState> {
           await check(force: true);
         case DownloadFailure.missing:
           _report(AppUpdateEvent.downloadFailed, detail: 'file_missing');
-          _fail('The update file is missing on the server. Try again later '
-              'or ask IT.');
+          _fail(
+            'The update file is missing on the server. Try again later '
+            'or ask IT.',
+          );
         case DownloadFailure.other:
           _report(AppUpdateEvent.downloadFailed, detail: e.message);
-          _fail('Could not download the update. Check the connection and '
-              'try again.');
+          _fail(
+            'Could not download the update. Check the connection and '
+            'try again.',
+          );
       }
     } on DioException catch (e) {
       if (CancelToken.isCancel(e)) {
@@ -263,8 +330,10 @@ class AppUpdateController extends Notifier<AppUpdateState> {
         return;
       }
       _report(AppUpdateEvent.downloadFailed, detail: e.type.name);
-      _fail('Could not download the update. Check the connection and try '
-          'again.');
+      _fail(
+        'Could not download the update. Check the connection and try '
+        'again.',
+      );
     } catch (e) {
       _report(AppUpdateEvent.downloadFailed, detail: e.runtimeType.toString());
       _fail('Could not download the update. Try again.');
@@ -340,8 +409,10 @@ class AppUpdateController extends Notifier<AppUpdateState> {
       await _bridge.openInstallPermissionSettings();
     } catch (e) {
       debugPrint('[UPDATE] Could not open install settings: $e');
-      _fail('Could not open Settings. Open Settings → Apps → Zebu Echo → '
-          'Install unknown apps, and allow it.');
+      _fail(
+        'Could not open Settings. Open Settings → Apps → Zebu Echo → '
+        'Install unknown apps, and allow it.',
+      );
     }
   }
 
@@ -393,5 +464,5 @@ class AppUpdateController extends Notifier<AppUpdateState> {
 
 final appUpdateControllerProvider =
     NotifierProvider<AppUpdateController, AppUpdateState>(
-  AppUpdateController.new,
-);
+      AppUpdateController.new,
+    );

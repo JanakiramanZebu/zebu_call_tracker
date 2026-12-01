@@ -8,8 +8,9 @@ import '../data/app_update_controller.dart';
 import '../domain/app_update_info.dart';
 
 /// "Version 1.0.5" or, without a name, "A new version".
-String updateVersionLabel(AppUpdateInfo? info) =>
-    info?.latestVersion != null ? 'Version ${info!.latestVersion}' : 'A new version';
+String updateVersionLabel(AppUpdateInfo? info) => info?.latestVersion != null
+    ? 'Version ${info!.latestVersion}'
+    : 'A new version';
 
 /// The release notes, scrollable within [maxHeight]. Nothing when empty.
 class ReleaseNotes extends StatelessWidget {
@@ -96,8 +97,7 @@ class UpdateProgressDialog extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final phase =
-        ref.watch(appUpdateControllerProvider.select((s) => s.phase));
+    final phase = ref.watch(appUpdateControllerProvider.select((s) => s.phase));
     final downloading = phase == UpdatePhase.downloading;
     void stop() =>
         ref.read(appUpdateControllerProvider.notifier).cancelDownload();
@@ -142,61 +142,63 @@ class UpdateProgressPanel extends ConsumerWidget {
 
     final Widget body = switch (s.phase) {
       UpdatePhase.idle => ZButton(
-          label: 'Update now',
-          icon: Icons.system_update_alt_rounded,
+        label: 'Update now',
+        icon: Icons.system_update_alt_rounded,
+        size: ZButtonSize.large,
+        onPressed: c.startUpdate,
+      ),
+      UpdatePhase.downloading => _Progress(state: s),
+      UpdatePhase.needsPermission => _Step(
+        banner: const InfoBanner(
+          tone: BannerTone.warning,
+          title: 'Allow Zebu Echo to install the update',
+          message:
+              'Android asks for this once. On the next screen turn on '
+              '"Allow from this source", then come back here.',
+        ),
+        button: ZButton(
+          label: 'Open settings',
+          icon: Icons.settings_outlined,
+          size: ZButtonSize.large,
+          onPressed: c.openInstallSettings,
+        ),
+      ),
+      UpdatePhase.awaitingInstaller => _Step(
+        banner: const InfoBanner(
+          title: 'Finish in the installer',
+          message:
+              'Tap "Update" or "Install" in the Android window. '
+              'Zebu Echo restarts on the new version.',
+        ),
+        button: ZButton(
+          label: 'Open installer again',
+          variant: ZButtonVariant.outline,
+          onPressed: c.install,
+        ),
+      ),
+      UpdatePhase.notInstalled => _Step(
+        banner: const InfoBanner(
+          tone: BannerTone.warning,
+          title: 'The update was not installed',
+          message: 'The installer was closed before it finished.',
+        ),
+        button: ZButton(
+          label: 'Install again',
+          size: ZButtonSize.large,
+          onPressed: c.install,
+        ),
+      ),
+      UpdatePhase.failed => _Step(
+        banner: InfoBanner(
+          tone: BannerTone.danger,
+          message: s.error ?? 'The update did not work. Try again.',
+        ),
+        button: ZButton(
+          label: 'Try again',
           size: ZButtonSize.large,
           onPressed: c.startUpdate,
         ),
-      UpdatePhase.downloading => _Progress(state: s),
-      UpdatePhase.needsPermission => _Step(
-          banner: const InfoBanner(
-            tone: BannerTone.warning,
-            title: 'Allow Zebu Echo to install the update',
-            message: 'Android asks for this once. On the next screen turn on '
-                '"Allow from this source", then come back here.',
-          ),
-          button: ZButton(
-            label: 'Open settings',
-            icon: Icons.settings_outlined,
-            size: ZButtonSize.large,
-            onPressed: c.openInstallSettings,
-          ),
-        ),
-      UpdatePhase.awaitingInstaller => _Step(
-          banner: const InfoBanner(
-            title: 'Finish in the installer',
-            message: 'Tap "Update" or "Install" in the Android window. '
-                'Zebu Echo restarts on the new version.',
-          ),
-          button: ZButton(
-            label: 'Open installer again',
-            variant: ZButtonVariant.outline,
-            onPressed: c.install,
-          ),
-        ),
-      UpdatePhase.notInstalled => _Step(
-          banner: const InfoBanner(
-            tone: BannerTone.warning,
-            title: 'The update was not installed',
-            message: 'The installer was closed before it finished.',
-          ),
-          button: ZButton(
-            label: 'Install again',
-            size: ZButtonSize.large,
-            onPressed: c.install,
-          ),
-        ),
-      UpdatePhase.failed => _Step(
-          banner: InfoBanner(
-            tone: BannerTone.danger,
-            message: s.error ?? 'The update did not work. Try again.',
-          ),
-          button: ZButton(
-            label: 'Try again',
-            size: ZButtonSize.large,
-            onPressed: c.startUpdate,
-          ),
-        ),
+      ),
     };
 
     return AnimatedSwitcher(
@@ -220,10 +222,10 @@ class _Step extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [banner, const SizedBox(height: 16), button],
-      );
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [banner, const SizedBox(height: 16), button],
+  );
 }
 
 class _Progress extends StatelessWidget {
@@ -241,7 +243,9 @@ class _Progress extends StatelessWidget {
 
     return Semantics(
       liveRegion: true,
-      label: percent == null ? 'Downloading update' : 'Downloading update, $percent percent',
+      label: percent == null
+          ? 'Downloading update'
+          : 'Downloading update, $percent percent',
       excludeSemantics: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,

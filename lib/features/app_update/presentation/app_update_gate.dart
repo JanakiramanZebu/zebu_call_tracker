@@ -61,9 +61,12 @@ class _AppUpdateGateState extends ConsumerState<AppUpdateGate>
       return;
     }
     final info = next.info;
+    // "Check for updates" asks again even for a version already offered.
+    final askedAgain =
+        previous != null && next.promptRequest != previous.promptRequest;
     if (next.kind == UpdateKind.optional &&
         info != null &&
-        info.versionCode != _prompted &&
+        (info.versionCode != _prompted || askedAgain) &&
         !_prompting) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _offer(info));
     }

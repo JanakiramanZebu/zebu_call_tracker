@@ -53,7 +53,10 @@ class MandatoryUpdateScreen extends ConsumerWidget {
                         '${updateVersionLabel(info)} of Zebu Echo is needed '
                         'to keep using the app. This phone has '
                         '${AppVersion.name}.',
-                        style: AppType.body.copyWith(color: z.ink2, height: 1.5),
+                        style: AppType.body.copyWith(
+                          color: z.ink2,
+                          height: 1.5,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Text(

@@ -40,27 +40,26 @@ class AppUpdateInfo {
   final DateTime? publishedAt;
 
   factory AppUpdateInfo.fromJson(Map<String, dynamic> json) => AppUpdateInfo(
-        packageName: json['package_name'] as String? ?? '',
-        installedVersionCode: _int(json['installed_version_code']),
-        updateAvailable: json['update_available'] as bool? ?? false,
-        forceUpdate: json['force_update'] as bool? ?? false,
-        latestVersion: _text(json['latest_version']),
-        versionCode: _int(json['version_code']),
-        minimumSupportedVersionCode:
-            _int(json['minimum_supported_version_code']),
-        releaseNotes: _text(json['release_notes']),
-        downloadUrl: _text(json['download_url']),
-        sha256: _text(json['sha256']),
-        fileSize: _int(json['file_size']),
-        publishedAt: DateTime.tryParse(json['published_at'] as String? ?? ''),
-      );
+    packageName: json['package_name'] as String? ?? '',
+    installedVersionCode: _int(json['installed_version_code']),
+    updateAvailable: json['update_available'] as bool? ?? false,
+    forceUpdate: json['force_update'] as bool? ?? false,
+    latestVersion: _text(json['latest_version']),
+    versionCode: _int(json['version_code']),
+    minimumSupportedVersionCode: _int(json['minimum_supported_version_code']),
+    releaseNotes: _text(json['release_notes']),
+    downloadUrl: _text(json['download_url']),
+    sha256: _text(json['sha256']),
+    fileSize: _int(json['file_size']),
+    publishedAt: DateTime.tryParse(json['published_at'] as String? ?? ''),
+  );
 
   static int? _int(Object? v) => switch (v) {
-        final int i => i,
-        final num n => n.toInt(),
-        final String s => int.tryParse(s),
-        _ => null,
-      };
+    final int i => i,
+    final num n => n.toInt(),
+    final String s => int.tryParse(s),
+    _ => null,
+  };
 
   static String? _text(Object? v) =>
       v is String && v.trim().isNotEmpty ? v : null;

@@ -60,7 +60,7 @@ class AppUpdateDownloadException implements Exception {
 /// downloaded APK in `<cache>/app_update/`.
 class AppUpdateRepository {
   AppUpdateRepository(this._api, {Future<Directory> Function()? cacheDir})
-      : _cacheDir = cacheDir ?? getApplicationCacheDirectory;
+    : _cacheDir = cacheDir ?? getApplicationCacheDirectory;
 
   final ApiClient _api;
   final Future<Directory> Function() _cacheDir;
@@ -121,8 +121,8 @@ class AppUpdateRepository {
           )
           .then<void>((_) {})
           .catchError((Object e) {
-        debugPrint('[UPDATE] Could not report ${event.wire}: $e');
-      }),
+            debugPrint('[UPDATE] Could not report ${event.wire}: $e');
+          }),
     );
   }
 
@@ -167,7 +167,7 @@ class AppUpdateRepository {
     final url = resolveDownloadUri(AppConfig.apiBaseUrl, downloadUrl);
     String? headerChecksum;
 
-    for (var attempt = 1;; attempt++) {
+    for (var attempt = 1; ; attempt++) {
       try {
         headerChecksum = await _fetch(
           url.toString(),
@@ -266,7 +266,7 @@ class AppUpdateRepository {
     final length = int.tryParse(res.headers.value('content-length') ?? '');
     final total =
         totalFromContentRange(res.headers.value('content-range')) ??
-            (length != null ? offset + length : info.fileSize);
+        (length != null ? offset + length : info.fileSize);
 
     final sink = part.openWrite(
       mode: offset > 0 ? FileMode.writeOnlyAppend : FileMode.writeOnly,
