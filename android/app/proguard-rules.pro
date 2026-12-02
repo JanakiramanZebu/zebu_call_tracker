@@ -21,6 +21,17 @@
 -keep class in.mynt.zebu_call_tracker.background.BootReceiver { <init>(); }
 -keep class in.mynt.zebu_call_tracker.call.CallStateReceiver { <init>(); }
 
+# --- follow-up reminders -----------------------------------------------------
+# flutter_local_notifications keeps scheduled notifications in
+# SharedPreferences as Gson JSON and reads them back on reboot. R8 strips the
+# generic signatures Gson's TypeToken needs, and the plugin ships no consumer
+# rules, so without these a reboot crashes the boot receiver and every armed
+# reminder is lost.
+-keep class com.dexterous.flutterlocalnotifications.** { *; }
+-keepattributes Signature
+-keep class com.google.gson.reflect.TypeToken { *; }
+-keep class * extends com.google.gson.reflect.TypeToken
+
 # --- diagnostics -------------------------------------------------------------
 # Line numbers in release stack traces, with the original file name hidden.
 # Without this a crash report from a fleet handset is unmappable.

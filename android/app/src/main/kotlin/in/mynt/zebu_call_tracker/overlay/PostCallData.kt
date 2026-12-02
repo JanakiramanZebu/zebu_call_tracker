@@ -62,5 +62,11 @@ data class PostCallData(
          * of its own — see [PostCallOverlayController].
          */
         const val EXTRA_OPEN_CALL = "open_call_started_millis"
+
+        /**
+         * Set with [EXTRA_OPEN_CALL] when the user taps "Add outcome": Flutter
+         * opens the call and its outcome sheet on top.
+         */
+        const val EXTRA_OPEN_OUTCOME = "open_call_outcome"
     }
 }

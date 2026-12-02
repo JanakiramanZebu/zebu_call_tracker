@@ -182,6 +182,24 @@
             </intent-filter>
         </receiver>
 
+        <!-- Follow-up reminders (flutter_local_notifications zonedSchedule).
+             The plugin declares neither receiver itself: the first fires a
+             scheduled reminder, the second re-arms them after a reboot or an
+             app update, since AlarmManager forgets them. -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
+
         <!-- No overlay service is declared, deliberately. CallStateReceiver
              calls PostCallOverlayController on IDLE, which adds a
              TYPE_APPLICATION_OVERLAY view straight to WindowManager and removes

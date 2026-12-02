@@ -9,8 +9,11 @@ import '../../call_tracking/data/call_feed.dart';
 /// `dateMillis` field in [CallLogRow]. HomeShell uses this to find the entry in
 /// the loaded feed and push [CallDetailScreen].
 class PostCallNavigationEvent {
-  const PostCallNavigationEvent(this.startedAtMillis);
+  const PostCallNavigationEvent(this.startedAtMillis, {this.openOutcome = false});
   final int startedAtMillis;
+
+  /// "Add outcome" rather than "View details": open the outcome sheet too.
+  final bool openOutcome;
 }
 
 /// Streams [PostCallNavigationEvent] from the native overlay EventChannel.

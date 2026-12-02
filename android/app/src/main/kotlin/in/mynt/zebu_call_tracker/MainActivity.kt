@@ -65,7 +65,8 @@ class MainActivity : FlutterActivity() {
     private fun handleOverlayIntent(intent: Intent?) {
         val startedAt = intent?.getLongExtra(PostCallData.EXTRA_OPEN_CALL, -1L) ?: -1L
         if (startedAt != -1L) {
-            bridge?.handleOverlayOpenCall(startedAt)
+            val openOutcome = intent?.getBooleanExtra(PostCallData.EXTRA_OPEN_OUTCOME, false) ?: false
+            bridge?.handleOverlayOpenCall(startedAt, openOutcome)
         }
     }
 

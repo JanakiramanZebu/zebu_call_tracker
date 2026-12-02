@@ -23,6 +23,8 @@ import 'features/call_tracking/data/call_feed.dart';
 import 'features/call_tracking/domain/call_entry.dart';
 import 'features/call_tracking/presentation/call_detail_screen.dart';
 import 'features/call_tracking/presentation/dashboard_screen.dart';
+import 'features/outcomes/data/follow_ups_controller.dart';
+import 'features/outcomes/presentation/follow_ups_screen.dart';
 import 'features/permissions/presentation/permission_onboarding_screen.dart';
 import 'features/post_call/data/post_call_event_provider.dart';
 import 'features/synchronization/data/sync_service.dart';
@@ -154,7 +156,8 @@ class AppGate extends ConsumerWidget {
 }
 
 /// The tabs of [HomeShell], in display order.
-enum HomeTab { home, calls, sync }
+/// Order is the bottom bar's order and the [IndexedStack]'s child order.
+enum HomeTab { home, calls, followUps, sync }
 
 /// Which [HomeShell] tab is showing.
 ///
@@ -171,7 +174,7 @@ class HomeTabController extends Notifier<HomeTab> {
 final homeTabProvider =
     NotifierProvider<HomeTabController, HomeTab>(HomeTabController.new);
 
-/// Three-tab shell with modern navigation bar.
+/// Four-tab shell with modern navigation bar.
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
@@ -200,6 +203,9 @@ class _HomeShellState extends ConsumerState<HomeShell>
   /// tracker has finished writing the row.
   StreamSubscription<void>? _callsChanged;
 
+  /// Taps on notifications while the app runs (follow-up reminders).
+  StreamSubscription<String>? _notificationTaps;
+
   @override
   void initState() {
     super.initState();
@@ -214,12 +220,17 @@ class _HomeShellState extends ConsumerState<HomeShell>
           // No engine, or not Android: there is nothing to listen to.
           onError: (Object _) {},
         );
+    _notificationTaps =
+        NotificationService.instance.taps.listen(_onNotificationTapped);
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       // Opened by the browser extension's QR code: go to the link screen
       // first, before the slower start-up work below.
       _openBrowserLinkIfAsked();
+      // Launched by a follow-up reminder.
+      final payload = await NotificationService.instance.takeLaunchPayload();
+      if (payload != null) _onNotificationTapped(payload);
 
       await ref.read(backgroundControllerProvider.notifier).start();
       await _catchUp(force: true);
@@ -243,6 +254,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
   @override
   void dispose() {
     _callsChanged?.cancel();
+    _notificationTaps?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -278,6 +290,9 @@ class _HomeShellState extends ConsumerState<HomeShell>
         ref
           ..invalidate(backgroundStatusProvider)
           ..invalidate(nativeSyncStatusProvider);
+        // Outcomes saved while the call was still uploading go now, and the
+        // follow-ups list (and its reminders) catches up with the server.
+        unawaited(ref.read(followUpsProvider.notifier).refresh());
       } finally {
         _lastCatchUp = DateTime.now();
         _catchUpInFlight = null;
@@ -330,22 +345,44 @@ class _HomeShellState extends ConsumerState<HomeShell>
     );
   }
 
-  void _openCallFromOverlay(PostCallNavigationEvent event) {
+  void _onNotificationTapped(String payload) {
+    if (!mounted || payload != followUpNotificationPayload) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    ref.read(homeTabProvider.notifier).show(HomeTab.followUps);
+    unawaited(ref.read(followUpsProvider.notifier).refresh());
+  }
+
+  Future<void> _openCallFromOverlay(PostCallNavigationEvent event) async {
     if (!mounted) return;
 
-    final entries =
-        ref.read(callFeedProvider).value?.entries ?? const <CallEntry>[];
-    final match = entries.cast<CallEntry?>().firstWhere(
-          (e) => e!.row.dateMillis == event.startedAtMillis,
-          orElse: () => null,
-        );
+    CallEntry? find() {
+      final entries =
+          ref.read(callFeedProvider).value?.entries ?? const <CallEntry>[];
+      return entries.cast<CallEntry?>().firstWhere(
+            (e) => e!.row.dateMillis == event.startedAtMillis,
+            orElse: () => null,
+          );
+    }
+
+    var match = find();
+    // The card is tapped seconds after hanging up, often before the feed has
+    // read the new call-log row: load it once more before giving up.
+    if (match == null) {
+      await ref.read(callFeedProvider.notifier).refresh();
+      if (!mounted) return;
+      match = find();
+    }
 
     if (match != null) {
-      Navigator.of(context).push(
+      final entry = match;
+      unawaited(Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => CallDetailScreen(entry: match),
+          builder: (_) => CallDetailScreen(
+            entry: entry,
+            openOutcome: event.openOutcome,
+          ),
         ),
-      );
+      ));
     } else {
       ref.read(homeTabProvider.notifier).show(HomeTab.calls);
     }
@@ -425,6 +462,10 @@ class _HomeShellState extends ConsumerState<HomeShell>
             child: const CallHistoryScreen(),
           ),
           TickerMode(
+            enabled: tab == HomeTab.followUps,
+            child: const FollowUpsScreen(),
+          ),
+          TickerMode(
             enabled: tab == HomeTab.sync,
             child: const SyncScreen(),
           ),
@@ -482,6 +523,12 @@ class _HomeNavBar extends StatelessWidget {
               selectedIcon: Icons.format_list_bulleted_rounded,
               selected: selected == HomeTab.calls,
               onTap: () => onSelected(HomeTab.calls),
+            ),
+            _NavItem(
+              label: 'Follow-ups',
+              iconBuilder: (sel) => _FollowUpsTabIcon(selected: sel),
+              selected: selected == HomeTab.followUps,
+              onTap: () => onSelected(HomeTab.followUps),
             ),
             _NavItem(
               label: 'Sync',
@@ -599,6 +646,31 @@ class _SyncTabIcon extends ConsumerWidget {
       label: Text(failed > 99 ? '99+' : '$failed'),
       child: Icon(
         Icons.sync_rounded,
+        color: selected ? z.ink : z.ink3,
+      ),
+    );
+  }
+}
+
+/// The Follow-ups tab icon, badged with what needs doing now: follow-ups that
+/// are due and missed calls nobody has returned.
+class _FollowUpsTabIcon extends ConsumerWidget {
+  const _FollowUpsTabIcon({required this.selected});
+
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final z = context.z;
+    final count = ref.watch(followUpBadgeProvider);
+    return Badge(
+      isLabelVisible: count > 0,
+      backgroundColor: z.warn,
+      textColor: Colors.white,
+      textStyle: AppType.micro.copyWith(fontWeight: FontWeight.w700),
+      label: Text(count > 99 ? '99+' : '$count'),
+      child: Icon(
+        selected ? Icons.assignment_turned_in_rounded : Icons.assignment_turned_in_outlined,
         color: selected ? z.ink : z.ink3,
       ),
     );

@@ -251,7 +251,13 @@ class CallFeed extends AsyncNotifier<CallFeedState> {
         state = _uploadStateOf(localCall.syncState);
       }
 
-      entries.add(CallEntry(row: row, match: match, uploadState: state, contactName: name));
+      entries.add(CallEntry(
+        row: row,
+        match: match,
+        uploadState: state,
+        contactName: name,
+        idempotencyKey: key,
+      ));
     }
 
     // WhatsApp calls never reach Android's call log; they exist only as
@@ -315,6 +321,7 @@ class CallFeed extends AsyncNotifier<CallFeedState> {
       uploadState: _uploadStateOf(c.syncState),
       contactName: c.contactName,
       isWhatsApp: true,
+      idempotencyKey: c.idempotencyKey,
     );
   }
 

@@ -441,7 +441,12 @@ object PostCallOverlayController {
     // Actions
     // -------------------------------------------------------------------------
 
-    private fun onViewDetails(context: Context) {
+    /**
+     * Opens the app at this call. With [openOutcome] ("Add outcome") Flutter
+     * also opens the outcome sheet, so recording what came of the call is one
+     * tap from the card.
+     */
+    private fun onViewDetails(context: Context, openOutcome: Boolean = false) {
         val data = current ?: return
 
         val launch = context.packageManager
@@ -449,6 +454,7 @@ object PostCallOverlayController {
             ?.apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 putExtra(PostCallData.EXTRA_OPEN_CALL, data.startedAtMillis)
+                putExtra(PostCallData.EXTRA_OPEN_OUTCOME, openOutcome)
             }
 
         // Starting an activity from here is a background activity start, which
@@ -806,13 +812,22 @@ object PostCallOverlayController {
                 LinearLayout.LayoutParams(LP_MATCH, dp(ctx, 48)).apply { topMargin = dp(ctx, 10) },
             )
         } else {
+            // A call that happened (or was attempted) gets an outcome: what
+            // came of it, and whether to follow up. Missed and declined calls
+            // land on the Follow-ups tab by themselves instead.
+            box.addView(
+                button(ctx, "Add outcome", p.primary, Color.WHITE) {
+                    onViewDetails(ctx, openOutcome = true)
+                },
+                LinearLayout.LayoutParams(LP_MATCH, dp(ctx, 50)),
+            )
             box.addView(
                 pair(
                     ctx,
                     button(ctx, "Close", p.secondary, p.onSecondary) { dismiss() },
-                    button(ctx, "View details", p.primary, Color.WHITE) { onViewDetails(ctx) },
+                    button(ctx, "Details", p.secondary, p.onSecondary) { onViewDetails(ctx) },
                 ),
-                LinearLayout.LayoutParams(LP_MATCH, dp(ctx, 50)),
+                LinearLayout.LayoutParams(LP_MATCH, dp(ctx, 48)).apply { topMargin = dp(ctx, 10) },
             )
         }
         return box

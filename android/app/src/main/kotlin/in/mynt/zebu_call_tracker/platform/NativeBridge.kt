@@ -141,8 +141,8 @@ class NativeBridge(private val context: Context) : MethodChannel.MethodCallHandl
      * Pushes an event to the Dart overlay event stream so [HomeShell] can
      * navigate to the matching [CallDetailScreen].
      */
-    fun handleOverlayOpenCall(startedAtMillis: Long) {
-        val payload = mapOf("startedAtMillis" to startedAtMillis)
+    fun handleOverlayOpenCall(startedAtMillis: Long, openOutcome: Boolean = false) {
+        val payload = mapOf("startedAtMillis" to startedAtMillis, "openOutcome" to openOutcome)
         if (overlaySink != null) {
             overlaySink!!.success(payload)
         } else {

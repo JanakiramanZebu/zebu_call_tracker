@@ -14,6 +14,11 @@ abstract final class ApiEndpoints {
   // Calls
   static String callById(String id) => '/calls/$id';
 
+  // Outcomes and follow-ups (docs/MOBILE_API.md §14 in the server repo).
+  static const callOutcome = '/calls/outcome';
+  static const followUps = '/calls/follow-ups';
+  static String followUpDone(String callId) => '/calls/$callId/follow-up/done';
+
   // Recordings
   static String recordingPlaybackToken(String id) =>
       '/recordings/$id/playback-token';

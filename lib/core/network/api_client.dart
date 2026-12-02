@@ -409,6 +409,18 @@ class ApiClient {
         cancelToken: cancelToken,
       );
 
+  Future<ApiResponse<T>> put<T>(
+    String path, {
+    dynamic data,
+    T Function(dynamic rawData)? decoder,
+  }) =>
+      request<T>(
+        path,
+        method: 'PUT',
+        data: data,
+        decoder: decoder,
+      );
+
   Future<ApiResponse<T>> patch<T>(
     String path, {
     dynamic data,

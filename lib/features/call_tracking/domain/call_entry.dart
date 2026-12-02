@@ -1,3 +1,4 @@
+import '../../../core/network/call_wire_format.dart';
 import '../../../core/platform/native_call_bridge.dart';
 import '../../../core/storage/app_database.dart';
 import '../../recording/domain/recording_matcher.dart';
@@ -21,9 +22,21 @@ class CallEntry {
     this.uploadState = UploadState.pending,
     this.contactName,
     this.isWhatsApp = false,
-  });
+    String? idempotencyKey,
+  }) : _idempotencyKey = idempotencyKey;
 
   final CallLogRow row;
+  final String? _idempotencyKey;
+
+  /// The key the server knows this call by (`idempotency_key`). The feed sets
+  /// it; for a call-log row without one it is derived the same way the
+  /// uploader derives it, so the two always agree.
+  String get idempotencyKey =>
+      _idempotencyKey ??
+      CallWireIdentity.key(
+        startedAtMillis: row.dateMillis ?? 0,
+        rawNumber: row.number,
+      );
 
   /// A WhatsApp call, captured from WhatsApp's notifications rather than the
   /// call log. [row] is synthesised from the outbox row.

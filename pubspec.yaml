@@ -2,7 +2,7 @@ name: zebu_call_tracker
 description: "Zebu Echo - logs employees' work calls and sends them to Zebu CRM."
 publish_to: 'none'
 
-version: 1.0.8+9
+version: 1.0.9+10
 
 environment:
   sdk: ^3.10.7
@@ -41,6 +41,10 @@ dependencies:
   # directly, so MediaStore audio plays without copying the file out first.
   just_audio: ^0.10.6
   flutter_local_notifications: ^18.0.1
+  # Follow-up reminders: zonedSchedule takes a TZDateTime. Only tz.UTC is used
+  # (a reminder is an instant), so the zone database is never loaded. Already
+  # in the lock file through flutter_local_notifications.
+  timezone: ^0.10.1
   # Reads the browser extension's QR code on the "Browser calls" screen
   # (CameraX + bundled ML Kit, so it works without Play services' model
   # download). The camera runs only while the scan screen is open.

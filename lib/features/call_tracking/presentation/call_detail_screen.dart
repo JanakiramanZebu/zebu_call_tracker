@@ -11,6 +11,8 @@ import '../../../shared/widgets/ui_kit.dart';
 import '../../recording/data/recording_player.dart';
 import '../../recording/data/server_recording.dart';
 import '../../recording/domain/recording_matcher.dart';
+import '../../outcomes/presentation/outcome_section.dart';
+import '../../outcomes/presentation/outcome_sheet.dart';
 import '../../recording/presentation/recording_player_widget.dart';
 import '../data/call_feed.dart';
 import '../data/contact_history.dart';
@@ -19,15 +21,35 @@ import '../domain/call_entry.dart';
 /// One call, in full: who it was, what happened, the recording if there is one,
 /// and every other call with the same number.
 class CallDetailScreen extends ConsumerStatefulWidget {
-  const CallDetailScreen({super.key, required this.entry});
+  const CallDetailScreen({
+    super.key,
+    required this.entry,
+    this.openOutcome = false,
+  });
 
   final CallEntry entry;
+
+  /// Opens the outcome sheet over the screen as it appears: the post-call
+  /// card's "Add outcome" lands here.
+  final bool openOutcome;
 
   @override
   ConsumerState<CallDetailScreen> createState() => _CallDetailScreenState();
 }
 
 class _CallDetailScreenState extends ConsumerState<CallDetailScreen> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.openOutcome) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          OutcomeSheet.show(context, OutcomeTarget.fromEntry(widget.entry));
+        }
+      });
+    }
+  }
+
   @override
   void dispose() {
     final container = ProviderScope.containerOf(context, listen: false);
@@ -70,6 +92,7 @@ class _CallDetailScreenState extends ConsumerState<CallDetailScreen> {
                 _Header(entry: entry),
                 _CallFacts(entry: entry),
                 _CrmNote(entry: entry),
+                CallOutcomeSection(entry: entry),
                 const SizedBox(height: 24),
                 _RecordingSection(entry: entry),
               ],
