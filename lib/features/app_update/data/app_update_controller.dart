@@ -335,7 +335,14 @@ class AppUpdateController extends Notifier<AppUpdateState> {
         'again.',
       );
     } catch (e) {
-      _report(AppUpdateEvent.downloadFailed, detail: e.runtimeType.toString());
+      // Not runtimeType: release builds are obfuscated, so class names would
+      // reach the console as gibberish.
+      _report(
+        AppUpdateEvent.downloadFailed,
+        detail: e is FileSystemException
+            ? 'file_system: ${e.message}'
+            : 'unexpected_error',
+      );
       _fail('Could not download the update. Try again.');
     } finally {
       if (identical(_cancel, cancel)) _cancel = null;
