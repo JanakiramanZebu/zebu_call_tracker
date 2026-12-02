@@ -8,12 +8,14 @@ import `in`.mynt.zebu_call_tracker.background.NetworkRecoveryReceiver
 import `in`.mynt.zebu_call_tracker.click.BrowserLinkIntent
 import `in`.mynt.zebu_call_tracker.overlay.PostCallData
 import `in`.mynt.zebu_call_tracker.platform.NativeBridge
+import `in`.mynt.zebu_call_tracker.update.AppUpdateChannel
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 
 class MainActivity : FlutterActivity() {
 
     private var bridge: NativeBridge? = null
+    private var appUpdate: AppUpdateChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,11 +74,18 @@ class MainActivity : FlutterActivity() {
         bridge = NativeBridge(applicationContext).also {
             it.attach(flutterEngine.dartExecutor.binaryMessenger)
         }
+        // In-app updates: install-permission check, the hand-off to the
+        // system installer, and the APP_UPDATE push flag.
+        appUpdate = AppUpdateChannel(this).also {
+            it.attach(flutterEngine.dartExecutor.binaryMessenger)
+        }
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         bridge?.detach()
         bridge = null
+        appUpdate?.detach()
+        appUpdate = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 }

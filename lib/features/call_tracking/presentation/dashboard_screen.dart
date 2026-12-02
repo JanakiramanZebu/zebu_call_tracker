@@ -3,12 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app.dart';
+import '../../../core/config/app_version.dart';
 import '../../../core/theme/design_tokens.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/brand.dart';
 import '../../../shared/widgets/charts.dart';
 import '../../../shared/widgets/loaders.dart';
 import '../../../shared/widgets/ui_kit.dart';
+import '../../app_update/data/app_update_controller.dart';
 import '../../permissions/presentation/permission_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../synchronization/data/sync_health_provider.dart';
@@ -45,6 +47,34 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   void _openSettings() => Navigator.of(
     context,
   ).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
+
+  /// Asks the server for a newer version now. An update shows its own prompt
+  /// (or the mandatory screen); anything else is confirmed with a toast.
+  Future<void> _checkForUpdates() async {
+    showToast(context, 'Checking for updates…');
+    final result = await ref
+        .read(appUpdateControllerProvider.notifier)
+        .checkNow();
+    if (!mounted) return;
+    switch (result) {
+      case ManualCheckResult.updateShown:
+        ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+      case ManualCheckResult.upToDate:
+        showToast(
+          context,
+          "You're on the latest version (${AppVersion.name}).",
+        );
+      case ManualCheckResult.unavailable:
+        showToast(context, "Updates aren't available right now. Try later.");
+      case ManualCheckResult.failed:
+        showToast(
+          context,
+          "Couldn't check for updates. Check your connection.",
+        );
+      case ManualCheckResult.busy:
+        showToast(context, 'An update is already in progress.');
+    }
+  }
 
   static String _greeting(DateTime now) => now.hour < 12
       ? 'Good morning'
@@ -94,6 +124,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       onFilter: () => _showFilterOptions(context),
       onRefresh: _refresh,
       onSettings: _openSettings,
+      onCheckUpdates: _checkForUpdates,
     );
   }
 
@@ -555,6 +586,7 @@ class _PanelHeader extends StatelessWidget {
     required this.onFilter,
     required this.onRefresh,
     required this.onSettings,
+    required this.onCheckUpdates,
   });
 
   final String greeting;
@@ -564,6 +596,7 @@ class _PanelHeader extends StatelessWidget {
   final VoidCallback onFilter;
   final VoidCallback onRefresh;
   final VoidCallback onSettings;
+  final VoidCallback onCheckUpdates;
 
   @override
   Widget build(BuildContext context) {
@@ -655,6 +688,12 @@ class _PanelHeader extends StatelessWidget {
                 color: AppTokens.onBrand,
                 onTap: onSettings,
               ),
+              TapIcon(
+                icon: Icons.system_update_alt_rounded,
+                tooltip: 'Check for updates',
+                color: AppTokens.onBrand,
+                onTap: onCheckUpdates,
+              ),
             ],
           ),
         ),
@@ -687,7 +726,11 @@ class _Headline extends StatelessWidget {
       button: true,
       label:
           '$total ${total == 1 ? 'call' : 'calls'}'
-          '${trend == null ? '' : trend == 'New' ? ', none $previousName' : ', $trend vs $previousName'}'
+          '${trend == null
+              ? ''
+              : trend == 'New'
+              ? ', none $previousName'
+              : ', $trend vs $previousName'}'
           '. Show all calls',
       excludeSemantics: true,
       child: InkWell(
@@ -785,8 +828,12 @@ class _SendStatusLine extends ConsumerWidget {
     if (counts == null) return const SizedBox.shrink();
 
     String calls(int n) => n == 1 ? '1 call' : '$n calls';
-    final (Color color, bool pulse, String title, String subtitle) =
-        counts.failed > 0
+    final (
+      Color color,
+      bool pulse,
+      String title,
+      String subtitle,
+    ) = counts.failed > 0
         ? (
             z.danger,
             false,

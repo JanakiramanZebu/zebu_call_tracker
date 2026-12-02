@@ -91,6 +91,17 @@ android {
     }
 }
 
+// Release APKs carry ARM code only: 64-bit, plus 32-bit for the Android Go and
+// budget phones in the fleet (Galaxy A03 Core etc.). No employee device is
+// x86, so its copy of Flutter and the plugins (~25 MB) only made every install
+// and in-app update download bigger. Debug builds keep it for the emulator.
+// (ndk.abiFilters cannot do this: Flutter's own filter list is merged with it.)
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.packaging.jniLibs.excludes.addAll(listOf("lib/x86_64/**", "lib/x86/**"))
+    }
+}
+
 flutter {
     source = "../.."
 }
